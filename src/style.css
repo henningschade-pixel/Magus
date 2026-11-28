@@ -510,8 +510,3 @@ h2,h3,.sc{font-family:'Alegreya SC','Alegreya',Georgia,serif;font-weight:700;let
 .fanov .prepcard img{display:block;height:100%;width:auto;border-radius:8px;box-shadow:0 0 0 2px #1b140d,-6px 0 14px rgba(0,0,0,.7)}
 .fanov .prepcard.on img{box-shadow:0 0 0 3px #e7c46a,0 0 20px rgba(231,196,106,.85)}
 .fanov .prepok{font-size:16px;padding:4px 16px;white-space:nowrap}
-/* Monsterbewertung (temporär, seit 0.15) */
-.endbox .ratebox{margin-top:16px;padding-top:12px;border-top:1px solid rgba(231,196,106,.35)}
-.endbox .rateq{font-size:22px;color:#e7e0d2}
-.endbox .rateb{display:flex;gap:12px;justify-content:center;margin-top:10px}
-.endbox .rateb .btn{font-size:20px;padding:6px 16px}

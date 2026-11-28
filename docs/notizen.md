@@ -6,7 +6,7 @@ Gedanken zu Regeln und Balance, über die noch nicht entschieden ist. Neue Eintr
 
 Nach Magiestufe 0 und Vorbereitung (0.15) sollen die Monster neu skaliert werden: mit Blick auf Mono-, Kombo- und ausgewogene Builds sowie Generalisten und Spezialisten (weiterhin 3×2 Monster je Stufe). Die Spezialisten sollen ihren Charakter nachschärfen.
 
-- Grundlage sind die Bewertungen nach dem Kampf („zu leicht / zu schwer“, seit 0.15.1 auch vom Monsterführer). Sie sollen per Export an die KI-Auswertung zurückgespielt werden.
+- Die Bewertungen nach dem Kampf („zu leicht / zu schwer“) sind seit 0.15.4 entfernt; als Grundlage bleiben Messungen mit dem Computergegner und Rückmeldungen aus Partien.
 - Stufe-I-Monster mit 2 TP wirken eher zu dünn (Werte noch unverändert).
 - Balance-Ziel: Zu Beginn einer Stufe sind Monster kaum zu besiegen, mit den Mitteln der Stufe und der Bibliothek aber schon.
 
