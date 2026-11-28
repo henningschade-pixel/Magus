@@ -2,6 +2,26 @@
 
 Gedanken zu Regeln und Balance, über die noch nicht entschieden ist. Neue Einträge oben.
 
+## Nächster Schritt: Monster neu skalieren (Position 2, Stand 22.11.)
+
+Nach Magiestufe 0 und Vorbereitung (0.15) sollen die Monster neu skaliert werden: mit Blick auf Mono-, Kombo- und ausgewogene Builds sowie Generalisten und Spezialisten (weiterhin 3×2 Monster je Stufe). Die Spezialisten sollen ihren Charakter nachschärfen.
+
+- Grundlage sind die Bewertungen nach dem Kampf („zu leicht / zu schwer“, seit 0.15.1 auch vom Monsterführer). Sie sollen per Export an die KI-Auswertung zurückgespielt werden.
+- Stufe-I-Monster mit 2 TP wirken eher zu dünn (Werte noch unverändert).
+- Balance-Ziel: Zu Beginn einer Stufe sind Monster kaum zu besiegen, mit den Mitteln der Stufe und der Bibliothek aber schon.
+
+## Beobachtung: Blau lässt sich auslassen (21.11.)
+
+Läuterung braucht nur Rot und Grün. Deshalb kann man Blau komplett ungeausgebaut lassen und trotzdem gewinnen. Gewünscht ist eine Mechanik dagegen; noch nicht entschieden.
+
+## Zurückgestellt: Respec (22.11.)
+
+Ein Umverteilen der Magie (Respec) war im Gespräch, ist aber bis auf Weiteres zurückgestellt.
+
+## Beobachtung Gamedesign: Abwarten lohnt sich (13.11.)
+
+Dass Abwarten sich im Kampf eher lohnt als Angreifen und Kämpfe bis in die Erschöpfung laufen, könnte auf ein Problem im Gamedesign hinweisen. Noch keine Entscheidung zu einer Regeländerung.
+
 ## Idee: neue Kombo „Ziehen und zählen“ (07.11.)
 
 Eine neue Kombo: Der Spieler zieht N Karten. Gezählt wird dann etwas, und an das Ergebnis wird ein Effekt gebunden. Mögliche Zählweisen (nur gesammelt, nichts entschieden):
