@@ -338,6 +338,10 @@ Keine Regeländerung, nur die Bedienung des Tempels: Das Opfern läuft wie die U
 
 - **Heilung wieder nach Angriff und Verteidigung:** Die Heilung eines Kombos in der Verteidigung (Erde + Wasser) wirkt erst nach dem Schaden und dem Spiegelrückwurf und gleicht ihn nachträglich aus, höchstens bis zu den maximalen HP; ein sonst tödlicher Restschaden lässt sich so noch ausgleichen (HP − Restschaden + Heilung, nie unter 0, nie über dem Maximum). Zerrüttung, Lähmung, Läuterung und Spiegel wirken wie seit 0.4 **vor** der Verteidigung. Im Angriff ändert sich nichts. Umsetzung: `execDefense` und `defenseComboPre` in `src/engine/65-kampfablauf.js`; Vorschau (`previewDefense`) und Animation folgen derselben Reihenfolge (Heilungseffekt mit `late`).
 
+## Änderung 0.15.5 (19.12.)
+
+- Falle besiegt den Angreifer: Wirft die Falle nur einen Teil des Angriffs zurück und bringt den Angreifer damit auf 0 HP, blieben die übrigen Geschosse nach dem Kampf in der Bildschirmmitte liegen, weil keine Verteidigung mehr folgt. Sie verblassen jetzt (Erde versinkt), sobald der Rückwurf durch ist. Nur Darstellung, keine Regeländerung.
+
 ## Änderung 0.15.4 (28.11.)
 
 - **Monsterbewertung entfernt (keine Regeländerung):** Die temporäre Testoption aus 0.15/0.15.1 ist gestrichen. Der Ergebnis-Bildschirm stellt nach einem Monsterkampf keine Frage mehr; Einstellungsabschnitt, Export und Löschen entfallen (`src/ui/27c-bewertung.js` und `tests/bewertung.test.js` gelöscht). Bereits im Browser gespeicherte Bewertungen (`localStorage` `magus_monsterbewertung`) werden nicht mehr gelesen. `tests/golden.json` bleibt unverändert.

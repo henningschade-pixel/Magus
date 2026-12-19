@@ -26,6 +26,7 @@ function execAttack(state) {
   log(state, side.name + ' greift an' + (ev.prim ? ' (' + NAMES[ev.prim] + ', Schaden ' + dmg0 + ')' : ' (nur Flüche)') + (texts.length ? ' – ' + texts.join(', ') : '') + '.', side.ctrl, fxs.length ? fxs : undefined);
   // Stufe 1: Der Rückwurf der Falle hat den Angreifer auf 0 HP gebracht. Er ist besiegt, noch bevor der Verteidiger verteidigt oder Schaden nimmt; kein Fluss wirkt mehr
   if (hpDecided(state)) {
+    fxs.forEach(f => { if (f.kind === 'trap' || f.kind === 'attack') f.fall = true; });   // seit 0.15.5: für die Darstellung, es folgt keine Verteidigung; die übrigen Geschosse verschwinden mit dem Kampfende
     c.turn = c.turn === 'a' ? 'b' : 'a';
     c.action = 'attack';
     c.color = null;

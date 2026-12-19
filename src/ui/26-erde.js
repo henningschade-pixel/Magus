@@ -121,7 +121,8 @@ function earthFormRaw(ctx, x, by, seed, i, t, tCrack, tRise, endAt, ending) {
       const tp = fx.trap, refl = tp.hit ? tp.refl : 0;
       ex.trap = tp; ex.tTrap = ex.tAe + .45; ex.tCatch = ex.tTrap + TrapFx.resolveMs() / 1000; ex.trapEnd = ex.tTrap + TrapFx.ms(tp) / 1000;
       ex.nEff = Math.min(10, Math.max(0, fx.n - refl));
-      fxUntil = Math.max(fxUntil, Date.now() + ex.trapEnd * 1000 + 100);
+      if (tp.fall && ex.nEff > 0) ex.tFall = ex.trapEnd;   // seit 0.15.5: Der Rückwurf hat den Angreifer besiegt, es folgt keine Verteidigung; die übrigen Geschosse verblassen in der Mitte
+      fxUntil = Math.max(fxUntil, Date.now() + (ex.tFall ? ex.tFall + (fx.elem === 'E' ? EP.endT + .2 : .6) : ex.trapEnd) * 1000 + 100);
       const net = Math.max(0, refl - (tp.abs || 0));   // HP des Angreifers sinken erst, wenn der Rückwurf einschlägt
       if (net > 0) { const ms = Math.round((ex.tCatch + .46) * 1000); holdHp(tp.to, ms, net); setTimeout(() => { if (G) render(); }, 0); setTimeout(() => { if (G) render(); }, ms + 60); }
     }
@@ -150,6 +151,11 @@ function earthFormRaw(ctx, x, by, seed, i, t, tCrack, tRise, endAt, ending) {
       if (e.trap && i >= e.nEff && t >= e.tCatch) {   // der Rückwurf der Falle nimmt diesem Geschoss die Kraft: es verblasst und fliegt als Rückwurf zum Angreifer
         const g = seg(t, e.tCatch, e.tCatch + .3); if (g >= 1 || p.atk === 'E') continue;
         ctx.save(); ctx.globalAlpha = 1 - g; drawIdle(ctx, p, p.atk, sl.x, sl.y, seeds[i], t, 1 - g); ctx.restore(); continue;
+      }
+      if (e.tFall && i < e.nEff && t >= e.tFall) {   // Kampfende durch den Rückwurf: die übrigen Geschosse verblassen (Erde versinkt)
+        if (p.atk === 'E') { earthForm(ctx, sl.x, sl.y, seeds[i], i, t, s0, s0 + p.flight - EP.rise, e.tFall, 'versinken'); continue; }
+        const g = seg(t, e.tFall, e.tFall + .4); if (g >= 1) continue;
+        ctx.save(); ctx.globalAlpha = 1 - g; drawIdle(ctx, p, p.atk, sl.x, sl.y - g * 14, seeds[i], t, 1 - g); ctx.restore(); continue;
       }
       if (p.atk === 'E') {   // Erde bricht am Platz aus dem Boden, zerbirst beim Aufprall; der Rest fliegt als Brocken zu den HP
         earthForm(ctx, sl.x, sl.y, seeds[i], i, t, s0, s0 + p.flight - EP.rise, paired ? T.tK : absd ? T.tS : T.tH, 'zerbersten');
@@ -188,6 +194,7 @@ function earthFormRaw(ctx, x, by, seed, i, t, tCrack, tRise, endAt, ending) {
     if (T.left) { const q = seg(t, T.tH + T.hf, T.tH + T.hf + .2) * (1 - seg(t, T.tH + T.hf + .5, T.tH + T.hf + .7)); if (q > 0) { ctx.save(); ctx.font = '700 20px Alegreya, serif'; ctx.textAlign = 'center'; ctx.fillStyle = rgba('#ff6b6b', q); ctx.fillText('−' + T.left, hp.x, hp.y - 14 - 10 * seg(t, T.tH + T.hf, T.tH + T.hf + .7)); ctx.restore(); } }
     if (d && t > T.end) { endEx(); next(); }
     else if (!d && e.trap && e.nEff === 0 && t > e.trapEnd + .15) { endEx(); next(); }   // der Rückwurf hat den ganzen Angriff aufgehoben: keine Verteidigung folgt
+    else if (!d && e.tFall && t > e.tFall + (p.atk === 'E' ? EP.endT + .15 : .55)) { endEx(); next(); }   // der Rückwurf hat den Angreifer besiegt: keine Verteidigung folgt
   }
   function next() { const q = queue.shift(); if (!q) return; startEx(q.fx, false); if (q.def) applyDef(q.def); }
   function attack(fx) { if (off()) return; if (ex && ex.def) queue.push({ fx, def: null }); else startEx(fx, false); }

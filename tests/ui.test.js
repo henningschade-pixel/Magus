@@ -606,3 +606,29 @@ test('Heilung nach der Verteidigung: die HP-Leiste zeigt erst den Schaden, dann 
     assert.deepEqual(errs, []);
   } finally { await b.close(); }
 });
+
+test('Falle besiegt den Angreifer: die übrigen Geschosse verschwinden aus der Mitte (0.15.5)', { skip: !chromium && 'Playwright nicht installiert', timeout: 60000 }, async () => {
+  const b = await chromium.launch({ executablePath: exe });
+  try {
+    const p = await b.newPage({ viewport: { width: 1300, height: 820 } }), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.goto(url + '?prep=0'); await p.waitForTimeout(500);
+    await p.click('text=Einzelspieler'); await p.click('text=Gegen den Computer spielen'); await p.waitForTimeout(800);
+    // Angriff mit 3 Feuer gegen eine Feuerfalle der Stufe 1: 1 Schaden zurück bringt den Angreifer (1 HP) auf 0, 2 Geschosse bleiben übrig
+    await p.evaluate(() => {
+      const G = window.__magus.state, M = window.Magus;
+      M.apply(G, { pid: 0, type: 'combat', elem: 'F' });
+      const me = G.combat.sides.a, op = G.combat.sides.b; me.stats.limit = 2; me.stats.mag = { F: 3, E: 3, W: 3 }; me.stats.hp = 1;
+      me.deck.hand[0] = Object.assign({}, me.deck.hand[0], { id: 'F3' });
+      op.stats.traps = [{ card: Object.assign({}, me.deck.hand[0], { id: 'F2' }), el: 'F', tier: 2, lvl: 1 }];
+      M.apply(G, { pid: 0, type: 'mark', slot: 0 }); window.__magus.pump();
+    });
+    const fxCanvas = () => p.evaluate(() => [...document.querySelectorAll('canvas')].some(c => c.style.zIndex === '287'));
+    await p.click('[data-act="attack"]');
+    await p.waitForTimeout(600);
+    assert.equal(await fxCanvas(), true, 'Angriffsanimation läuft');
+    assert.equal(await p.evaluate(() => { const l = window.__magus.state.log; return l.some(e => [].concat(e.fx || []).some(f => f.kind === 'trap' && f.fall)); }), true);
+    await p.waitForFunction(() => ![...document.querySelectorAll('canvas')].some(c => c.style.zIndex === '287'), null, { timeout: 15000 });
+    assert.deepEqual(errs, []);
+  } finally { await b.close(); }
+});

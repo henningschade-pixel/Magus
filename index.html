@@ -1463,6 +1463,7 @@ function execAttack(state) {
   log(state, side.name + ' greift an' + (ev.prim ? ' (' + NAMES[ev.prim] + ', Schaden ' + dmg0 + ')' : ' (nur Flüche)') + (texts.length ? ' – ' + texts.join(', ') : '') + '.', side.ctrl, fxs.length ? fxs : undefined);
   // Stufe 1: Der Rückwurf der Falle hat den Angreifer auf 0 HP gebracht. Er ist besiegt, noch bevor der Verteidiger verteidigt oder Schaden nimmt; kein Fluss wirkt mehr
   if (hpDecided(state)) {
+    fxs.forEach(f => { if (f.kind === 'trap' || f.kind === 'attack') f.fall = true; });   // seit 0.15.5: für die Darstellung, es folgt keine Verteidigung; die übrigen Geschosse verschwinden mit dem Kampfende
     c.turn = c.turn === 'a' ? 'b' : 'a';
     c.action = 'attack';
     c.color = null;
@@ -2887,10 +2888,11 @@ let hpHold = null, curseHold = {}, stageSeen = 1, endSnd = null, G = null, hold 
 
 /* ---------- Versionen: Versionsnummer und Versionsbeschreibung (Seite „Neu in Version …“) ---------- */
 // Aktuelle Versionsnummer: einzige Stelle, an der sie gesetzt wird (Menü-Link und Über-Seite lesen sie von hier; bei jedem Schritt hochzählen)
-const MAGUS_VERSION = '0.15.4';
+const MAGUS_VERSION = '0.15.5';
 // Versionsbeschreibung: ein Eintrag je Version, die neueste zuerst. Bei jedem Schritt oben einen Eintrag [Nummer, Text] ergänzen;
 // der erste Eintrag gehört zu MAGUS_VERSION und erscheint unter „Neu in Version …“.
 const VERSIONEN = [
+  ['0.15.5', '<b>Kein Angriffsrest nach dem Fallen-Sieg:</b> Wirft eine Falle nur einen Teil des Angriffs zurück und besiegt damit den Angreifer, blieben die übrigen Geschosse nach dem Kampf in der Bildschirmmitte stehen. Sie verblassen jetzt, sobald der Rückwurf durch ist. Nur Darstellung.'],
   ['0.15.4', '<b>Monsterbewertung entfernt:</b> Nach einem Monsterkampf fragt der Ergebnis-Bildschirm nicht mehr, wie schwer das Monster war (bzw. wie der Monsterführer den Kampf erlebt hat). Der Abschnitt „Monsterbewertung (Test)“ in den Einstellungen entfällt mit Schalter, Export und Löschen. Am Spiel selbst ändert sich nichts.'],
   ['0.15.3.2', '<b>Heilung nach der Verteidigung: HP-Leiste in zwei Schritten:</b> Wer Schaden nimmt und im selben Zug mit Blau + Grün heilt, sah die HP-Leiste sofort mit dem Endwert. Jetzt zeigt sie erst den Stand vor dem Schaden, dann den Stand nach dem Schaden und erst, wenn die Heilungsanimation ankommt, den geheilten Wert. Nur Darstellung.'],
   ['0.15.3.1', '<b>Fluchkarten abgedunkelt:</b> Fluchkarten lassen sich nie ausspielen; sie erscheinen jetzt wie Karten einer Farbe mit Magie 0 abgedunkelt, der Tooltip nennt den Grund (sie werden beim Nachziehen abgeworfen). Nur Darstellung.'],
@@ -5483,7 +5485,8 @@ function earthFormRaw(ctx, x, by, seed, i, t, tCrack, tRise, endAt, ending) {
       const tp = fx.trap, refl = tp.hit ? tp.refl : 0;
       ex.trap = tp; ex.tTrap = ex.tAe + .45; ex.tCatch = ex.tTrap + TrapFx.resolveMs() / 1000; ex.trapEnd = ex.tTrap + TrapFx.ms(tp) / 1000;
       ex.nEff = Math.min(10, Math.max(0, fx.n - refl));
-      fxUntil = Math.max(fxUntil, Date.now() + ex.trapEnd * 1000 + 100);
+      if (tp.fall && ex.nEff > 0) ex.tFall = ex.trapEnd;   // seit 0.15.5: Der Rückwurf hat den Angreifer besiegt, es folgt keine Verteidigung; die übrigen Geschosse verblassen in der Mitte
+      fxUntil = Math.max(fxUntil, Date.now() + (ex.tFall ? ex.tFall + (fx.elem === 'E' ? EP.endT + .2 : .6) : ex.trapEnd) * 1000 + 100);
       const net = Math.max(0, refl - (tp.abs || 0));   // HP des Angreifers sinken erst, wenn der Rückwurf einschlägt
       if (net > 0) { const ms = Math.round((ex.tCatch + .46) * 1000); holdHp(tp.to, ms, net); setTimeout(() => { if (G) render(); }, 0); setTimeout(() => { if (G) render(); }, ms + 60); }
     }
@@ -5512,6 +5515,11 @@ function earthFormRaw(ctx, x, by, seed, i, t, tCrack, tRise, endAt, ending) {
       if (e.trap && i >= e.nEff && t >= e.tCatch) {   // der Rückwurf der Falle nimmt diesem Geschoss die Kraft: es verblasst und fliegt als Rückwurf zum Angreifer
         const g = seg(t, e.tCatch, e.tCatch + .3); if (g >= 1 || p.atk === 'E') continue;
         ctx.save(); ctx.globalAlpha = 1 - g; drawIdle(ctx, p, p.atk, sl.x, sl.y, seeds[i], t, 1 - g); ctx.restore(); continue;
+      }
+      if (e.tFall && i < e.nEff && t >= e.tFall) {   // Kampfende durch den Rückwurf: die übrigen Geschosse verblassen (Erde versinkt)
+        if (p.atk === 'E') { earthForm(ctx, sl.x, sl.y, seeds[i], i, t, s0, s0 + p.flight - EP.rise, e.tFall, 'versinken'); continue; }
+        const g = seg(t, e.tFall, e.tFall + .4); if (g >= 1) continue;
+        ctx.save(); ctx.globalAlpha = 1 - g; drawIdle(ctx, p, p.atk, sl.x, sl.y - g * 14, seeds[i], t, 1 - g); ctx.restore(); continue;
       }
       if (p.atk === 'E') {   // Erde bricht am Platz aus dem Boden, zerbirst beim Aufprall; der Rest fliegt als Brocken zu den HP
         earthForm(ctx, sl.x, sl.y, seeds[i], i, t, s0, s0 + p.flight - EP.rise, paired ? T.tK : absd ? T.tS : T.tH, 'zerbersten');
@@ -5550,6 +5558,7 @@ function earthFormRaw(ctx, x, by, seed, i, t, tCrack, tRise, endAt, ending) {
     if (T.left) { const q = seg(t, T.tH + T.hf, T.tH + T.hf + .2) * (1 - seg(t, T.tH + T.hf + .5, T.tH + T.hf + .7)); if (q > 0) { ctx.save(); ctx.font = '700 20px Alegreya, serif'; ctx.textAlign = 'center'; ctx.fillStyle = rgba('#ff6b6b', q); ctx.fillText('−' + T.left, hp.x, hp.y - 14 - 10 * seg(t, T.tH + T.hf, T.tH + T.hf + .7)); ctx.restore(); } }
     if (d && t > T.end) { endEx(); next(); }
     else if (!d && e.trap && e.nEff === 0 && t > e.trapEnd + .15) { endEx(); next(); }   // der Rückwurf hat den ganzen Angriff aufgehoben: keine Verteidigung folgt
+    else if (!d && e.tFall && t > e.tFall + (p.atk === 'E' ? EP.endT + .15 : .55)) { endEx(); next(); }   // der Rückwurf hat den Angreifer besiegt: keine Verteidigung folgt
   }
   function next() { const q = queue.shift(); if (!q) return; startEx(q.fx, false); if (q.def) applyDef(q.def); }
   function attack(fx) { if (off()) return; if (ex && ex.def) queue.push({ fx, def: null }); else startEx(fx, false); }
