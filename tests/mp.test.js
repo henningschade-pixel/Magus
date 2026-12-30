@@ -58,9 +58,9 @@ test('Mehrspieler: gleichzeitige Aktionen, tote Verbindung, abweichender Stand, 
     await guest.waitForFunction(() => window.__magus.mp && window.__magus.mp.started);
     const hs = await seat(host), gs = await seat(guest);
     let s = await same(host, guest, 'beide starten mit demselben Stand');
-    // 0) Vorbereitung (seit 0.15): beide wählen gleichzeitig verdeckt zwei Karten verschiedener Farben (seit 0.15.5), danach beginnt das Spiel mit gezogenen Händen
+    // 0) Vorbereitung (seit 0.15): beide wählen gleichzeitig verdeckt eine Karte, danach beginnt das Spiel mit gezogenen Händen
     assert.equal(s.phase, 'prep', 'die Partie beginnt mit der Vorbereitung');
-    const pick = (p, seat) => p.evaluate(sd => window.__magus.act({ type: 'prepPick', uids: (cs => [cs[0].uid, cs.find(c => c.id[0] !== cs[0].id[0]).uid])(window.Magus.prepChoices(window.__magus.state, sd)) }), seat);
+    const pick = (p, seat) => p.evaluate(sd => window.__magus.act({ type: 'prepPick', uid: window.__magus.state.players[sd].deck.draw[0].uid }), seat);
     await Promise.all([pick(host, hs), pick(guest, gs)]);
     s = await same(host, guest, 'nach der Vorbereitung stimmen beide Stände überein');
     assert.equal(s.phase, 'world', 'nach beiden Wahlen beginnt das Spiel');

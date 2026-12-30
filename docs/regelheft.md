@@ -20,7 +20,7 @@ Eine Partie hat drei Abschnitte. In jedem Abschnitt liegen drei Monster aus. Ist
 2. **Monster:** drei der sechs Monster der Stufe I auslosen, für jedes einen Plus- und einen Minuswürfel werfen (siehe „Monster“).
 3. **Startwerte:** 3 Siegpunkte, 4 HP, 4 Mana, Ausspiellimit 1, 3 Handplätze, Magie 0 in allen Elementen.
 4. **Gold:** Jede Person erhält zu Beginn der Abschnitte 1 / 2 / 3 jeweils 5 / 6 / 7 Gold.
-5. **Startfarben:** Beide sehen ihr Deck an und legen gleichzeitig und verdeckt zwei Karten verschiedener Farben vor sich. Aufdecken: Diese beiden Elemente beginnen kostenlos auf Magie 1. Die Karten kommen zurück ins Deck.
+5. **Startfarbe:** Beide sehen ihr Deck an und legen gleichzeitig und verdeckt eine Karte vor sich. Aufdecken: Dieses Element beginnt kostenlos auf Magie 1, die beiden anderen auf 0. Die Karte kommt zurück ins Deck.
 6. Decks mischen und die Hand ziehen. Auslosen, wer beginnt.
 
 ## Weltphase
@@ -41,7 +41,7 @@ Der erste Kauf einer Art kostet 1 Gold, der zweite 2, der dritte 3 und so weiter
 | Ausspiellimit | +1 | keine |
 | Handplatz | +1 | keine |
 
-Die Startfarben zählen nicht als Kauf. HP und Mana erhöhen nur das Maximum, nicht den aktuellen Wert.
+Die Startfarbe zählt nicht als Kauf. HP und Mana erhöhen nur das Maximum, nicht den aktuellen Wert.
 
 ### Aktionen
 

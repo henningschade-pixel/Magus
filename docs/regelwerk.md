@@ -342,13 +342,9 @@ Keine Regeländerung, nur die Bedienung des Tempels: Das Opfern läuft wie die U
 
 ## Änderung 0.15.5 (30.12.)
 
-- **Zwei Startfarben (Regeländerung):** In der Vorbereitung legt jeder Spieler zwei Karten verschiedener Farben verdeckt vor sich (bisher eine). Beide Farben beginnen kostenlos auf Magie 1; die Karten kehren ins Deck zurück. Die Gratispunkte zählen weiter nicht in den Magiepreis. Neuer Schalter `prepColors` (Standard 2; 1 = Stand 0.15.4), in den Einstellungen als „Startfarben“ für neue Spiele wählbar. Im Mehrspieler gilt die Einstellung des Gastgebers; gespeicherte Partien von vor 0.15.5 laufen mit einer Startfarbe weiter.
-- **Grund:** Mit einer Startfarbe fehlte in Abschnitt 1 in vielen Angriffszügen eine spielbare Karte, und der Abschnitt zog sich hin.
-- **Messung (Basis-KI gegen sich selbst, je 4000 Partien, KI nicht neu abgestimmt), eine → zwei Startfarben:** Weltzüge in Abschnitt 1 im Median 26 → 7 (90. Perzentil 34 → 27), in der ganzen Partie 40 → 37; Angriffszüge ohne spielbare Karte in Abschnitt 1 42 → 33 % (darin auch Züge mit schon ausgespielter Hand); nicht spielbare Handkarten 59 → 33 %; Endstände mit drei Farben 12 → 42 %. Beginner-Siege 48,0 → 48,2 %. Angreifer-Siege gegen Monster Stufe I/II/III 42/53/39 → 38/64/43 %.
-- **Offen:** Showdowns mit Erschöpfung nehmen zu (38 → 48 %); das Abwarten im Kampf bleibt unverändert (Angriffe 53 → 54 % der Angriffszüge). Monster der Stufe II sind jetzt leichter.
-- **Regelheft:** `docs/regelheft.md` enthält nur die geltenden Regeln. `docs/regelwerk.md` ist ab jetzt die Änderungsgeschichte.
+- **Regelheft (keine Regeländerung):** `docs/regelheft.md` enthält nur die geltenden Regeln. `docs/regelwerk.md` ist ab jetzt die Änderungsgeschichte mit Begründungen und Messungen. Ein Test vergleicht Startwerte, Gold je Abschnitt und Monsterwerte im Regelheft mit dem Regelkern.
 - **Werkzeug:** `npm run balance` las noch die abgeschaffte Tempelstufe und brach ab; die Zeile „temple“ entfällt. „mag“ zeigt jetzt die Summe der Magiestufen (vorher Summe minus 3).
-- `tests/golden.json` bleibt unverändert (die 24 Partien laufen ohne Vorbereitung).
+- `tests/golden.json` bleibt unverändert.
 
 ## Änderung 0.15.4 (28.11.)
 

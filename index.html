@@ -1802,10 +1802,9 @@ function applyWorld(state, a) {
 }
 /* Magus – Regelkern (Teil 7b): Vorbereitung (seit 0.15).
    Die Spieler beginnen ohne Magie (alle drei Stufen 0). Vor dem ersten Zug liegt die Vorbereitung: Die 24 Stufe-1-Karten sind gemischt und abwechselnd verteilt (je 12), noch ist keine Hand gezogen. Die Monsterauslosung (welche sechs Monster, welche drei erscheinen) steht am Anfang und ist schon aufgedeckt.
-   Beide Spieler schauen ihre Karten an und legen gleichzeitig und verdeckt Karten verschiedener Farben vor sich, seit 0.15.5 zwei (Regel prepColors; 1 = eine Karte wie bis 0.15.4). Jede dieser Farben beginnt kostenlos auf Stufe 1.
-   Erst wenn beide gewählt haben, wird aufgedeckt; die Karten gehen zurück ins Deck, das Deck wird neu gemischt (Nachziehstapel), die Starthände werden gezogen; danach beginnt der erste Zug. Das Würfeln der Monster gehört zur Monsterauslosung in Phase 1 (Oberfläche). Magie kaufen ist weiterhin offen (in den eigenen Zügen, 1, 2, 3 … Gold); die Gratispunkte zählen dabei nicht mit.
-   state.prep[pid] = uids der gewählten Karten (null = noch nicht gewählt); Aktion { pid, type: 'prepPick', uids: [..] }, bei nur einer Startfarbe auch { uid }. Die Wahl ist EINE Aktion: So können sich im Mehrspieler die Wahlen beider Geräte nicht ineinanderschieben. Wer zuerst fragt, ist egal: die Reihenfolge der beiden Wahlen ändert nichts am Ergebnis. */
-function prepNeed(state) { return Math.max(1, Math.min(2, state.rules.prepColors || 1)); }   // Zahl der Farben, die jeder Spieler wählt
+   Beide Spieler schauen ihre Karten an und legen gleichzeitig und verdeckt EINE Karte vor sich. Ihre Farbe ist der erste, kostenlose Magiepunkt (Stufe 1 in dieser Farbe).
+   Erst wenn beide gewählt haben, wird aufgedeckt; die Karte geht zurück ins Deck, das Deck wird neu gemischt (Nachziehstapel), die Starthände werden gezogen; danach beginnt der erste Zug. Das Würfeln der Monster gehört zur Monsterauslosung in Phase 1 (Oberfläche). Magie kaufen ist weiterhin offen (in den eigenen Zügen, 1, 2, 3 … Gold); der Gratispunkt zählt dabei nicht mit.
+   state.prep[pid] = uid der gewählten Karte (null = noch nicht gewählt); Aktion { pid, type: 'prepPick', uid }. Wer zuerst fragt, ist egal: die Reihenfolge der beiden Wahlen ändert nichts am Ergebnis. */
 function startPrep(state) {
   state.players.forEach(p => {   // die Starthand geht zurück in den Stapel: gewählt wird aus dem ganzen Deck
     const d = p.deck;
@@ -1814,7 +1813,7 @@ function startPrep(state) {
   });
   state.phase = 'prep';
   state.prep = [null, null];
-  log(state, prepNeed(state) > 1 ? 'Vorbereitung: Beide Spieler wählen gleichzeitig und verdeckt zwei Karten verschiedener Farben aus ihrem Deck. Beide Farben beginnen kostenlos auf Stufe 1; die Karten gehen danach zurück ins Deck.' : 'Vorbereitung: Beide Spieler wählen gleichzeitig und verdeckt eine Karte aus ihrem Deck. Ihre Farbe wird der erste, kostenlose Magiepunkt; die Karte geht danach zurück ins Deck.');
+  log(state, 'Vorbereitung: Beide Spieler wählen gleichzeitig und verdeckt eine Karte aus ihrem Deck. Ihre Farbe wird der erste, kostenlose Magiepunkt; die Karte geht danach zurück ins Deck.');
 }
 // Karten, aus denen pid wählen kann (das ganze Deck vor dem ersten Ziehen)
 function prepChoices(state, pid) { const d = state.players[pid].deck; return [].concat(d.draw, d.discard, d.hand.filter(Boolean)); }
@@ -1823,27 +1822,21 @@ function applyPrep(state, a) {
   const pid = a.pid;
   if (pid !== 0 && pid !== 1) return fail('Unbekannter Spieler.');
   if (state.prep[pid]) return fail('Du hast schon gewählt.');
-  const uids = Array.isArray(a.uids) ? a.uids : [a.uid], need = prepNeed(state);
-  if (uids.length !== need) return fail(need > 1 ? 'Wähle zwei Karten verschiedener Farben.' : 'Wähle genau eine Karte.');
-  const cs = uids.map(u => prepChoices(state, pid).find(x => x.uid === u));
-  if (cs.some(c => !c)) return fail('Diese Karte gibt es in deinem Deck nicht.');
-  if (new Set(cs.map(c => c.id[0])).size !== need) return fail('Die Karten müssen verschiedene Farben haben.');
-  state.prep[pid] = cs.map(c => c.uid);
+  const c = prepChoices(state, pid).find(x => x.uid === a.uid);
+  if (!c) return fail('Diese Karte gibt es in deinem Deck nicht.');
+  state.prep[pid] = c.uid;
   if (state.prep[0] && state.prep[1]) finishPrep(state);
   return { ok: true };
 }
 function finishPrep(state) {
   const picks = state.players.map((p, pid) => {
-    const d = p.deck, els = state.prep[pid].map(uid => {
-      const c = d.draw.splice(d.draw.findIndex(x => x.uid === uid), 1)[0];
-      d.draw.push(c);
-      return c.id[0];
-    });
-    state.rng.shuffle(d.draw);   // die Karten kehren zurück ins Deck, das neu gemischt als Nachziehstapel liegt
-    els.forEach(e => { p.stats.mag[e] = Math.max(p.stats.mag[e], 1); });
-    return els;
+    const d = p.deck, i = d.draw.findIndex(x => x.uid === state.prep[pid]), c = d.draw.splice(i, 1)[0];
+    d.draw.push(c); state.rng.shuffle(d.draw);   // die Karte kehrt zurück ins Deck, das neu gemischt als Nachziehstapel liegt
+    const e = c.id[0];
+    p.stats.mag[e] = Math.max(p.stats.mag[e], 1);
+    return e;
   });
-  state.players.forEach((p, pid) => log(state, p.name + ' wählt ' + picks[pid].map(e => NAMES[e]).join(' und ') + ': ' + (picks[pid].length > 1 ? 'Beide Farben beginnen' : NAMES[picks[pid][0]] + ' beginnt') + ' auf Stufe 1.', pid));
+  state.players.forEach((p, pid) => log(state, p.name + ' wählt ' + NAMES[picks[pid]] + ': ' + NAMES[picks[pid]] + ' beginnt auf Stufe 1.', pid));
   state.prepPicks = picks;
   state.players.forEach(p => fillHand(state, p.deck));
   state.phase = 'world';
@@ -1852,11 +1845,11 @@ function finishPrep(state) {
 /* Magus – Regelkern (Teil 8): Spielstart und Schnittstelle nach außen. */
 
 // Regelwerte (Abstimmungs- und Variantenschalter). ‚curses‘: Fluchsystem, siehe 30-curses.js.
-const DEFAULT_RULES = { prep: 1, prepColors: 2, maxRounds: 0, exhaustRounds: 10, priceRise: 1, startHp: 4, startLimit: 1, startSp: 3, limitCost: 1, limitFirstStepCost: 1, hpPerPoint: 1, maxUpgrades: 2, uncapped: 1, stageGold: [0, 5, 6, 7], winLead: 4, winSpFromShowdown: 1, monsterSp: 1, monsterLoot: 0, fleeAllowed: 0, allowAtk: { attack: 1, recover: 1, draw: 1, pass: 1, echo: 1, combo: 1 }, allowDef: { defend: 2, recover: 0, draw: 0, pass: 1, echo: 0, combo: 1 }, idleLimit: 0, drawMarker: 0, drawPenaltyGold: 1, drawPenaltyMana: 1, drawLimitCost: [1, 1], lossHelp: 1, lossGold: [0, 1, 2, 3], lossBoth: 0, showdownSp: 1, lootBoth: true, recoverByStage: [1, 2, 3], regenByStage: [1, 2, 3], supply: 8, supply2: 6, supply3: 4, startCards: 0 };   // Jede gespielte Karte (auch Kombokarten) kostet 1 Mana, nur Verteidigung in der überlegenen Farbe ist gratis. recoverByStage: Mana-Gewinn von „Erholen“ im Kampf je Abschnitt
+const DEFAULT_RULES = { prep: 1, maxRounds: 0, exhaustRounds: 10, priceRise: 1, startHp: 4, startLimit: 1, startSp: 3, limitCost: 1, limitFirstStepCost: 1, hpPerPoint: 1, maxUpgrades: 2, uncapped: 1, stageGold: [0, 5, 6, 7], winLead: 4, winSpFromShowdown: 1, monsterSp: 1, monsterLoot: 0, fleeAllowed: 0, allowAtk: { attack: 1, recover: 1, draw: 1, pass: 1, echo: 1, combo: 1 }, allowDef: { defend: 2, recover: 0, draw: 0, pass: 1, echo: 0, combo: 1 }, idleLimit: 0, drawMarker: 0, drawPenaltyGold: 1, drawPenaltyMana: 1, drawLimitCost: [1, 1], lossHelp: 1, lossGold: [0, 1, 2, 3], lossBoth: 0, showdownSp: 1, lootBoth: true, recoverByStage: [1, 2, 3], regenByStage: [1, 2, 3], supply: 8, supply2: 6, supply3: 4, startCards: 0 };   // Jede gespielte Karte (auch Kombokarten) kostet 1 Mana, nur Verteidigung in der überlegenen Farbe ist gratis. recoverByStage: Mana-Gewinn von „Erholen“ im Kampf je Abschnitt
 
 function newPlayer(state, name, ai, startIds) {
   const p = { name, ai: !!ai, stats: newStats(), sp: state.rules.startSp || 0, slots: MIN_SLOTS, drawRed: false, drawN: 0 };   // drawN: Nachziehvorgänge seit der letzten anderen Aktion (höchstens Nachziehlimit), drawRed: Marker rot
-  if (state.rules.prep) p.stats.mag = { F: 0, E: 0, W: 0 };   // seit 0.15: Spieler beginnen ohne Magie; die ersten Magiepunkte (Regel prepColors) wählt die Vorbereitung (Monster behalten ihre Werte)
+  if (state.rules.prep) p.stats.mag = { F: 0, E: 0, W: 0 };   // seit 0.15: Spieler beginnen ohne Magie; den ersten Magiepunkt wählt die Vorbereitung (Monster behalten ihre Werte)
   p.stats.gold = 0;   // Das Spiel beginnt ohne Gold; Abschnittsboni kommen in newGame
   p.stats.maxHp = p.stats.hp = state.rules.startHp || 3;   // Start-HP der Spieler (Monster beginnen mit 3 und werden eigens abgestimmt)
   p.stats.limit = state.rules.startLimit || 1;   // Ausspiellimit zu Beginn (0.3: 2, seit 0.5.1: 1)
@@ -1940,7 +1933,7 @@ return { allowed, ELEMENTS, SUPERIOR, NAMES, START_DECK, MAX_MAGIC, MAX_SLOTS, M
   makeRng, parseCard, selection, baseLen, dropSight, newGame, apply, record, prim, actor, other, regen, handCounts,
   vendorOffers, vendorPlans, maxed, limitStepCost, manaStepCost, hpStepCost, slotStepCost, magicCost, drawLimitCost, goldTxt,
   evalAttack, evalDefense, deadColorReason, canFlee, stockOf, recoverGain, regenGain, comboLevels, levelsFor,
-  drawPenaltyAmount, worldRound, worldWear, worldWearGold, monsterAlive, monsterHand, prepNeed, markerOf, drawManaCost, drawGoldPenalty, previewDefense, defenseComboPre, allMonstersDead, magicProgress, prepChoices, spawnMonsters, spawnOne, spawnForGame };
+  drawPenaltyAmount, worldRound, worldWear, worldWearGold, monsterAlive, monsterHand, markerOf, drawManaCost, drawGoldPenalty, previewDefense, defenseComboPre, allMonstersDead, magicProgress, prepChoices, spawnMonsters, spawnOne, spawnForGame };
 }));</script>
 <script>/* Magus – einfacher Computergegner. Wählt nur Aktionen, die auch ein Mensch hätte. */
 /* Aufbau: 10 Stellschrauben, 20 Weltphase und 30 Kampf bilden die Basis-KI (bewertet jeden Zug einzeln mit festen Gewichten). Seit 0.13 plant 40 Suche im Kampf voraus: Jeder mögliche Zug wird in vielen möglichen Kampfverläufen durchgespielt, die Basis-KI führt darin beide Seiten. 90 Schnittstelle. (Die erste Zeile dient den Werkzeugen als Erkennungsmerkmal und bleibt, wie sie ist.) */
@@ -2827,11 +2820,11 @@ function combatOdds(state, pid, el, n) {
   }
   return cnt ? { v: sum / cnt, win: win / cnt, lose: lose / cnt, n: cnt } : null;
 }
-// Vorbereitung (seit 0.15): Die KI wählt verdeckt, ohne die Wahl des Gegners zu kennen, die Farbe, von der ihr Deck die meisten Karten (und höchsten Stufen) enthält; bei Gleichstand gilt F, E, W. Bei zwei Startfarben (prepColors 2) folgt die zweithäufigste Farbe.
+// Vorbereitung (seit 0.15): Die KI wählt verdeckt, ohne die Wahl des Gegners zu kennen, die Farbe, von der ihr Deck die meisten Karten (und höchsten Stufen) enthält; bei Gleichstand gilt F, E, W.
 function prepPick(state, pid) {
   const cs = M.prepChoices(state, pid), score = e => cs.filter(c => c.id[0] === e).reduce((n, c) => n + 10 + +c.id.slice(1), 0);
-  const best = M.ELEMENTS.slice().sort((a, b) => score(b) - score(a)).slice(0, M.prepNeed(state));
-  return { pid, type: 'prepPick', uids: best.map(e => cs.find(c => c.id[0] === e).uid) };
+  const best = M.ELEMENTS.slice().sort((a, b) => score(b) - score(a))[0];
+  return { pid, type: 'prepPick', uid: cs.find(c => c.id[0] === best).uid };
 }
 function plan(state, pid) {
   if (state.phase === 'prep') return [prepPick(state, pid)];
@@ -2841,7 +2834,7 @@ function plan(state, pid) {
 // Führt einen vollständigen KI-Zug aus; bei Fehlern greift eine sichere Rückfalloption.
 function fallback(state, pid) {
   const A = a => Object.assign({ pid }, a);
-  if (state.phase === 'prep') return [prepPick(state, pid)];
+  if (state.phase === 'prep') return [A({ type: 'prepPick', uid: M.prepChoices(state, pid)[0].uid })];
   if (state.phase === 'combat') {
     const c = state.combat;
     if (c.forced) return [A(forcedAct(state, pid))];
@@ -2898,7 +2891,7 @@ const MAGUS_VERSION = '0.15.5';
 // Versionsbeschreibung: ein Eintrag je Version, die neueste zuerst. Bei jedem Schritt oben einen Eintrag [Nummer, Text] ergänzen;
 // der erste Eintrag gehört zu MAGUS_VERSION und erscheint unter „Neu in Version …“.
 const VERSIONEN = [
-  ['0.15.5', '<b>Zwei Startfarben:</b> In der Vorbereitung wählt jeder Spieler verdeckt zwei Karten verschiedener Farben statt einer. Beide Farben beginnen kostenlos auf Magiestufe 1. Damit sind von Anfang an mehr Handkarten spielbar. In den Einstellungen lässt sich unter „Startfarben“ auf eine Farbe zurückstellen (gilt für neue Spiele). Außerdem gibt es ein kurzes Regelheft mit dem geltenden Stand (<code>docs/regelheft.md</code>).'],
+  ['0.15.5', '<b>Regelheft:</b> Die geltenden Regeln stehen jetzt kurz und ohne Änderungsgeschichte in <code>docs/regelheft.md</code>. Am Spiel selbst ändert sich nichts.'],
   ['0.15.4', '<b>Monsterbewertung entfernt:</b> Nach einem Monsterkampf fragt der Ergebnis-Bildschirm nicht mehr, wie schwer das Monster war (bzw. wie der Monsterführer den Kampf erlebt hat). Der Abschnitt „Monsterbewertung (Test)“ in den Einstellungen entfällt mit Schalter, Export und Löschen. Am Spiel selbst ändert sich nichts.'],
   ['0.15.3.2', '<b>Heilung nach der Verteidigung: HP-Leiste in zwei Schritten:</b> Wer Schaden nimmt und im selben Zug mit Blau + Grün heilt, sah die HP-Leiste sofort mit dem Endwert. Jetzt zeigt sie erst den Stand vor dem Schaden, dann den Stand nach dem Schaden und erst, wenn die Heilungsanimation ankommt, den geheilten Wert. Nur Darstellung.'],
   ['0.15.3.1', '<b>Fluchkarten abgedunkelt:</b> Fluchkarten lassen sich nie ausspielen; sie erscheinen jetzt wie Karten einer Farbe mit Magie 0 abgedunkelt, der Tooltip nennt den Grund (sie werden beim Nachziehen abgeworfen). Nur Darstellung.'],
@@ -6038,8 +6031,7 @@ const menuTo = (pg, txt, cls) => menuBtn('menu', txt, ' data-p="' + pg + '"', cl
 // Spieleinstellungen (seit 0.8.1): Runden bis zum Erschöpfungsschaden und Siegpunktvorsprung für das vorzeitige Spielende (0 = aus); gelten für neue Partien, im Browser gespeichert
 const RULE_OPTS = [
   { k: 'exhaustRounds', name: 'Runden bis Erschöpfung', min: 0, max: 30, tip: 'Nach so vielen Kampfrunden steigt die Erschöpfung um 1 (danach alle so viele Runden wieder): Beide Seiten verlieren am Ende ihres Angriffszugs entsprechend viele HP. Derselbe Wert gilt für die Zermürbung in der Weltphase: Nach so vielen Runden ohne Monsterkampf schenkt jeder, der seinen Zug ohne Monsterangriff beendet, dem Gegner Gold in Höhe der Spielstufe. 0 = beides aus.' },
-  { k: 'winLead', name: 'Siegpunkt-Vorsprung', min: 0, max: 10, tip: 'Hat ein Spieler nach einem Showdown mindestens so viele Siegpunkte Vorsprung, gewinnt er das Spiel sofort. 0 = das Spiel läuft immer bis zum dritten Showdown.' },
-  { k: 'prepColors', name: 'Startfarben', min: 1, max: 2, tip: 'So viele Farben wählt jeder Spieler in der Vorbereitung; sie beginnen kostenlos auf Magiestufe 1 (seit 0.15.5: 2, davor 1).' }
+  { k: 'winLead', name: 'Siegpunkt-Vorsprung', min: 0, max: 10, tip: 'Hat ein Spieler nach einem Showdown mindestens so viele Siegpunkte Vorsprung, gewinnt er das Spiel sofort. 0 = das Spiel läuft immer bis zum dritten Showdown.' }
 ];
 // Erlaubte Aktionen je Phase (seit 0.9.9.5): Schalter an/aus; Erholen oder Passen bleibt immer erlaubt (die Engine gibt Passen frei, wenn beide aus sind)
 const PHASE_OPTS = [
@@ -6078,8 +6070,8 @@ function setGameRule(k, d) {
 function rulesHTML() {
   const r = gameRules(), std = RULE_OPTS.every(o => r[o.k] === M.DEFAULT_RULES[o.k]) && PHASE_OPTS.every(po => po.acts.every(([k]) => r[po.ph][k] === M.DEFAULT_RULES[po.ph][k]));
   const row = o => '<div class="rulerow" title="' + o.tip + '"><span>' + o.name + '</span><div class="stepper"><button class="btn" data-act="rule" data-k="' + o.k + '" data-d="-1" aria-label="weniger"' + (r[o.k] <= o.min ? ' disabled' : '') + '>−</button><output>' + (r[o.k] === 0 ? 'aus' : r[o.k]) + '</output><button class="btn" data-act="rule" data-k="' + o.k + '" data-d="1" aria-label="mehr"' + (r[o.k] >= o.max ? ' disabled' : '') + '>+</button></div></div>';
-  return '<section class="setgrp"><div class="sethead"><h3>Spiel</h3>' + menuBtn('rule', 'Standardwerte', ' data-k="all" data-d="def" title="Alle Werte auf den Standard setzen (10 Runden, 4 Siegpunkte, 2 Startfarben)"' + (std ? ' disabled' : ''), 'small') + '</div>' +
-    '<div class="setbox">' + RULE_OPTS.map(row).join('') + '</div><p class="sethint">Bei Erschöpfung und Vorsprung schaltet 0 die Regel ab. Gilt für neue Spiele.</p></section>' +
+  return '<section class="setgrp"><div class="sethead"><h3>Spiel</h3>' + menuBtn('rule', 'Standardwerte', ' data-k="all" data-d="def" title="Beide Werte auf den Standard setzen (10 Runden, 4 Siegpunkte)"' + (std ? ' disabled' : ''), 'small') + '</div>' +
+    '<div class="setbox">' + RULE_OPTS.map(row).join('') + '</div><p class="sethint">0 schaltet die Regel ab. Gilt für neue Spiele.</p></section>' +
     '<section class="setgrp"><div class="sethead"><h3>Erlaubte Aktionen</h3></div>' + PHASE_OPTS.map(po => '<div class="setbox"><div class="phasehead">' + po.name + '</div>' + po.acts.map(([k, nm, tip]) => '<div class="rulerow" title="' + tip + '"><span>' + nm + '</span><button class="btn small tgl' + (r[po.ph][k] ? ' on' : '') + '" data-act="rulephase" data-ph="' + po.ph + '" data-k="' + k + '"' + (po.ph === 'allowDef' ? ' title="an: immer · aus: nie · nach Angriff: nur wenn ein Angriff vorausging · ohne Angriff: nur wenn kein Angriff vorausging"' : '') + '>' + ['aus', 'an', 'nach Angriff', 'ohne Angriff'][r[po.ph][k]] + '</button></div>').join('') + '</div>').join('') + '<p class="sethint">Sind Erholen und Passen beide aus, bleibt Passen als Notausgang erlaubt. In der Verteidigungsphase schaltet ein Klick weiter: an, aus, nach Angriff (Reaktion auf einen Angriff mit Schaden), ohne Angriff (Reaktion nach einer Aktion ohne Angriff). Gilt für neue Spiele.</p></section>';
 }
 function settingsHTML() {   // Einstellungen (Hauptmenü und Spielmenü): Gruppe Ton (Schalter, zwei Regler) und Gruppe Spiel (seit 0.8.1.1; Aufbau seit 0.8.4)
@@ -6241,9 +6233,8 @@ function specAdvance() {
   specT = setTimeout(() => { specT = 0; if (SPEC && overlay.style.display !== 'flex') dismissOverlay(); else if (SPEC) specAdvance(); }, 2600);
 }
 /* ---------- Vorbereitung (seit 0.15) ---------- */
-// Vor dem ersten Zug wählt jeder Spieler verdeckt zwei Karten verschiedener Farben aus seinem ganzen Deck (Regel prepColors, seit 0.15.5; davor eine); diese Farben beginnen kostenlos auf Stufe 1. Die Karten werden nacheinander gewählt. Die Auswahl liegt als Leiste am unteren Rand (Mausrad blättert durch das Deck), die Monster bleiben sichtbar; der Gegner wählt gleichzeitig.
+// Vor dem ersten Zug wählt jeder Spieler verdeckt eine Karte aus seinem ganzen Deck; ihre Farbe ist der erste, kostenlose Magiepunkt. Die Auswahl liegt als Leiste am unteren Rand (Mausrad blättert durch das Deck), die Monster bleiben sichtbar; der Gegner wählt gleichzeitig.
 let prepSel = 0;   // uid der angewählten Karte
-let prepFirst = 0;   // uid der ersten Karte, solange die zweite fehlt (nur auf diesem Gerät; gesendet wird die ganze Wahl in einer Aktion)
 let prepPos = null;   // Mitte der Kartenreihe (Index, kann zwischen zwei Karten liegen); null = noch nicht gesetzt (nicht < 0 prüfen: beim Linksblättern wird der Wert kurz negativ)
 let prepSnap = 0;
 let prepWas = false;   // die Vorbereitung lief bis eben
@@ -6253,19 +6244,17 @@ function prepFlow() {
   else if (prepWas) { prepWas = false; Intro.start(true); }
 }
 function prepOverlayHTML() {
-  if (!G || G.phase !== 'prep' || G.over || Intro.on || SPEC) { prepSel = prepFirst = 0; return ''; }
-  const all = M.prepChoices(G, ME), two = M.prepNeed(G) > 1;
-  if (!all.some(c => c.uid === prepFirst)) prepFirst = 0;   // neue Partie
-  const picked = all.filter(c => (G.prep[ME] || [prepFirst]).includes(c.uid)), mine = picked.map(c => M.NAMES[c.id[0]]);   // schon gewählte Farben
+  if (!G || G.phase !== 'prep' || G.over || Intro.on || SPEC) { prepSel = 0; return ''; }
   if (G.prep[ME]) {
-    return '<div class="prepbox"><div class="prephead"><div class="preptitle">Vorbereitung</div><div class="prepsub">Deine Wahl liegt verdeckt' + (mine.length ? ' (' + mine.join(' und ') + ')' : '') + '. Warte auf ' + esc(G.players[OPP].name) + ' …</div></div></div>';
+    const e = (G.players[ME].deck.draw.find(c => c.uid === G.prep[ME]) || {}).id;
+    return '<div class="prepbox"><div class="prephead"><div class="preptitle">Vorbereitung</div><div class="prepsub">Deine Wahl liegt verdeckt' + (e ? ' (' + M.NAMES[e[0]] + ')' : '') + '. Warte auf ' + esc(G.players[OPP].name) + ' …</div></div></div>';
   }
-  const cs = all.filter(c => !picked.some(x => x.id[0] === c.id[0]));   // ohne die schon gewählte Farbe; Reihenfolge wie ausgeteilt (gemischt), nicht nach Farbe sortiert
+  const cs = M.prepChoices(G, ME).slice();   // Reihenfolge wie ausgeteilt (gemischt), nicht nach Farbe sortiert
   if (!cs.some(c => c.uid === prepSel)) prepSel = 0;
-  const cnt = M.ELEMENTS.filter(e => cs.some(c => c.id[0] === e)).map(e => M.NAMES[e] + ' ' + cs.filter(c => c.id[0] === e).length).join(' · ');
-  let h = '<div class="prepbox"><div class="prephead"><div class="preptitle">' + (mine.length ? 'Zweite Magie wählen' : 'Erste Magie wählen') + '</div>' +
-    '<div class="prepsub">' + (mine.length ? mine[0] + ' ist gewählt. Lege eine zweite Karte einer anderen Farbe dazu: Auch sie beginnt kostenlos auf Stufe 1.' : two ? 'Wähle nacheinander zwei Karten verschiedener Farben: Beide Farben beginnen kostenlos auf Stufe 1.' : 'Lege eine Karte verdeckt vor dich: Ihre Farbe beginnt kostenlos auf Stufe 1.') + ' Mausrad: Deck durchblättern.</div>' +
-    '<div class="prepcnt">' + cnt + '</div>' + (mine.length ? '<button class="btn prepback" data-act="prepback">Zurück</button>' : '') + '<button class="btn primary prepok" data-act="prepok" ' + (prepSel ? '' : 'disabled') + '>' + (prepSel ? 'Verdeckt wählen' : 'Karte antippen') + '</button></div><div class="prepgrid">';
+  const cnt = M.ELEMENTS.map(e => M.NAMES[e] + ' ' + cs.filter(c => c.id[0] === e).length).join(' · ');
+  let h = '<div class="prepbox"><div class="prephead"><div class="preptitle">Erste Magie wählen</div>' +
+    '<div class="prepsub">Lege eine Karte verdeckt vor dich: Ihre Farbe beginnt kostenlos auf Stufe 1. Mausrad: Deck durchblättern.</div>' +
+    '<div class="prepcnt">' + cnt + '</div><button class="btn primary prepok" data-act="prepok" ' + (prepSel ? '' : 'disabled') + '>' + (prepSel ? 'Verdeckt wählen' : 'Karte antippen') + '</button></div><div class="prepgrid">';
   cs.forEach((c, i) => { h += '<div class="prepcard' + (c.uid === prepSel ? ' on' : '') + '" data-act="prepsel" data-uid="' + c.uid + '"><img src="' + (IMG[c.id] || IMG.back) + '"></div>'; });
   return h + '</div></div>';
 }
@@ -6327,11 +6316,7 @@ function prepRender() {
 }
 function prepClick(d) {
   if (d.act === 'prepsel') { prepSel = +d.uid === prepSel ? 0 : +d.uid; const el = document.querySelector('#prepov .prepcard[data-uid="' + d.uid + '"]'); if (el && el.parentNode) prepPos = [].indexOf.call(el.parentNode.children, el); render(); }
-  else if (d.act === 'prepok' && prepSel) { 
-    const uids = prepFirst ? [prepFirst, prepSel] : [prepSel]; prepSel = 0; prepPos = null;
-    if (uids.length < M.prepNeed(G)) { prepFirst = uids[0]; render(); return; }   // erst die zweite Farbe wählen
-    prepFirst = 0; act({ type: 'prepPick', uids });
-  } else if (d.act === 'prepback') { prepFirst = prepSel = 0; prepPos = null; render(); }
+  else if (d.act === 'prepok' && prepSel) { const u = prepSel; prepSel = 0; act({ type: 'prepPick', uid: u }); }
 }
 /* ---------- PeerJS-Adapter: gleiche Schnittstelle wie die Raum-Funktion von claude.ai ----------
    Direkte Verbindung (WebRTC) zwischen zwei Browsern; PeerJS' kostenloser Vermittlungsserver
@@ -6617,7 +6602,6 @@ async function mpRestore(sv) {   // laufende Partie wieder aufnehmen: nach Neula
     mpWait(title, '<p class="bad">Der Raum konnte nicht wieder geöffnet werden.</p><p class="note">Besteht eine Internetverbindung? Ist die Partie auf diesem Gerät noch in einem anderen Tab offen, dort weiterspielen.</p>', '<button class="btn primary" style="margin-top:14px" data-act="mpresume">Erneut versuchen</button>');
     return;
   }
-  if (sv.rules && sv.rules.prepColors === undefined) sv.rules.prepColors = 1;   // gespeicherte Partie von vor 0.15.5: jeder hat nur eine Startfarbe gewählt
   MP.seat = sv.seat; mpStart(sv.seed, sv.first, sv.rules, true);
   sv.log.forEach(a => { const prev = G.logN, r = M.apply(G, a); if (r.ok) { MP.log.push(a); checkCombatEnd(prev); } });
   mpQuiet();
@@ -6658,7 +6642,7 @@ function onAct(d) {
     case 'deckview': deckView = !deckView; render(); break;
     case 'deckclose': deckView = false; render(); break;
     case 'dismiss': dismissOverlay(); break;
-    case 'prepsel': case 'prepok': case 'prepback': prepClick(d); break;
+    case 'prepsel': case 'prepok': prepClick(d); break;
     case 'combat': act({ type: 'combat', elem: d.e }); break;
     case 'vendorres': { const o = M.vendorOffers(G, ME).filter(x => !x.free && x.available && x.result === d.r).sort((x, y) => x.cost.length - y.cost.length)[0]; if (o) act({ type: 'vendor', result: o.result, cost: o.cost }); break; }
     case 'vendor': { const o = M.vendorOffers(G, ME)[+d.i]; if (o) act({ type: 'vendor', result: o.result, cost: o.cost }); break; }
