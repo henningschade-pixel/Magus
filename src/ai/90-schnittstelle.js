@@ -1,8 +1,8 @@
-// Vorbereitung (seit 0.15): Die KI wählt verdeckt, ohne die Wahl des Gegners zu kennen, die Farbe, von der ihr Deck die meisten Karten (und höchsten Stufen) enthält; bei Gleichstand gilt F, E, W.
+// Vorbereitung (seit 0.15): Die KI wählt verdeckt, ohne die Wahl des Gegners zu kennen, die Farbe, von der ihr Deck die meisten Karten (und höchsten Stufen) enthält; bei Gleichstand gilt F, E, W. Bei zwei Startfarben (prepColors 2) folgt die zweithäufigste Farbe.
 function prepPick(state, pid) {
   const cs = M.prepChoices(state, pid), score = e => cs.filter(c => c.id[0] === e).reduce((n, c) => n + 10 + +c.id.slice(1), 0);
-  const best = M.ELEMENTS.slice().sort((a, b) => score(b) - score(a))[0];
-  return { pid, type: 'prepPick', uid: cs.find(c => c.id[0] === best).uid };
+  const best = M.ELEMENTS.slice().sort((a, b) => score(b) - score(a)).slice(0, M.prepNeed(state));
+  return { pid, type: 'prepPick', uids: best.map(e => cs.find(c => c.id[0] === e).uid) };
 }
 function plan(state, pid) {
   if (state.phase === 'prep') return [prepPick(state, pid)];
@@ -12,7 +12,7 @@ function plan(state, pid) {
 // Führt einen vollständigen KI-Zug aus; bei Fehlern greift eine sichere Rückfalloption.
 function fallback(state, pid) {
   const A = a => Object.assign({ pid }, a);
-  if (state.phase === 'prep') return [A({ type: 'prepPick', uid: M.prepChoices(state, pid)[0].uid })];
+  if (state.phase === 'prep') return [prepPick(state, pid)];
   if (state.phase === 'combat') {
     const c = state.combat;
     if (c.forced) return [A(forcedAct(state, pid))];

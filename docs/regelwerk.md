@@ -1,6 +1,8 @@
-# Magus – Regelwerk (Stand v8, 20.10.2026; Version 0.5.1: Stufe 3 als Maximum)
+# Magus – Regelwerk und Änderungsgeschichte
 
-Dies ist die maßgebliche Fassung der Regeln. Sie ersetzt das Claude-Docs-Dokument „Magus – Regelwerk (bereinigte Fassung)“, dessen Export als Archiv in `docs/regelwerk-v6-aus-claude-docs.md` liegt (Regelstand v6, dort steht auch die gesamte Änderungsgeschichte bis v6). Die Zahlen stehen als Regelflags in `DEFAULT_RULES` und als Abstimmungsdaten (`MONSTER`) in `index.html`.
+**Die geltenden Regeln stehen seit 0.15.5 in [`regelheft.md`](regelheft.md).** Diese Datei hält die Entwicklung, Begründungen und Messungen fest. Der Grundtext bis „Showdown“ gibt den Stand v8 (20.10.2026) mit einzelnen Nachträgen wieder und ist an mehreren Stellen überholt, zum Beispiel beim Gold je Abschnitt, beim vorzeitigen Spielende und bei den Monsterwerten.
+
+Die Fassung v8 war zu ihrer Zeit die maßgebliche Fassung der Regeln. Sie ersetzt das Claude-Docs-Dokument „Magus – Regelwerk (bereinigte Fassung)“, dessen Export als Archiv in `docs/regelwerk-v6-aus-claude-docs.md` liegt (Regelstand v6, dort steht auch die gesamte Änderungsgeschichte bis v6). Die Zahlen stehen als Regelflags in `DEFAULT_RULES` und als Abstimmungsdaten (`MONSTER`) in `index.html`.
 
 ## Spielidee und Ablauf
 
@@ -337,6 +339,16 @@ Keine Regeländerung, nur die Bedienung des Tempels: Das Opfern läuft wie die U
 ## Änderungen 0.5.4 (04.11.)
 
 - **Heilung wieder nach Angriff und Verteidigung:** Die Heilung eines Kombos in der Verteidigung (Erde + Wasser) wirkt erst nach dem Schaden und dem Spiegelrückwurf und gleicht ihn nachträglich aus, höchstens bis zu den maximalen HP; ein sonst tödlicher Restschaden lässt sich so noch ausgleichen (HP − Restschaden + Heilung, nie unter 0, nie über dem Maximum). Zerrüttung, Lähmung, Läuterung und Spiegel wirken wie seit 0.4 **vor** der Verteidigung. Im Angriff ändert sich nichts. Umsetzung: `execDefense` und `defenseComboPre` in `src/engine/65-kampfablauf.js`; Vorschau (`previewDefense`) und Animation folgen derselben Reihenfolge (Heilungseffekt mit `late`).
+
+## Änderung 0.15.5 (30.12.)
+
+- **Zwei Startfarben (Regeländerung):** In der Vorbereitung legt jeder Spieler zwei Karten verschiedener Farben verdeckt vor sich (bisher eine). Beide Farben beginnen kostenlos auf Magie 1; die Karten kehren ins Deck zurück. Die Gratispunkte zählen weiter nicht in den Magiepreis. Neuer Schalter `prepColors` (Standard 2; 1 = Stand 0.15.4), in den Einstellungen als „Startfarben“ für neue Spiele wählbar. Im Mehrspieler gilt die Einstellung des Gastgebers; gespeicherte Partien von vor 0.15.5 laufen mit einer Startfarbe weiter.
+- **Grund:** Mit einer Startfarbe fehlte in Abschnitt 1 in vielen Angriffszügen eine spielbare Karte, und der Abschnitt zog sich hin.
+- **Messung (Basis-KI gegen sich selbst, je 4000 Partien, KI nicht neu abgestimmt), eine → zwei Startfarben:** Weltzüge in Abschnitt 1 im Median 26 → 7 (90. Perzentil 34 → 27), in der ganzen Partie 40 → 37; Angriffszüge ohne spielbare Karte in Abschnitt 1 42 → 33 % (darin auch Züge mit schon ausgespielter Hand); nicht spielbare Handkarten 59 → 33 %; Endstände mit drei Farben 12 → 42 %. Beginner-Siege 48,0 → 48,2 %. Angreifer-Siege gegen Monster Stufe I/II/III 42/53/39 → 38/64/43 %.
+- **Offen:** Showdowns mit Erschöpfung nehmen zu (38 → 48 %); das Abwarten im Kampf bleibt unverändert (Angriffe 53 → 54 % der Angriffszüge). Monster der Stufe II sind jetzt leichter.
+- **Regelheft:** `docs/regelheft.md` enthält nur die geltenden Regeln. `docs/regelwerk.md` ist ab jetzt die Änderungsgeschichte.
+- **Werkzeug:** `npm run balance` las noch die abgeschaffte Tempelstufe und brach ab; die Zeile „temple“ entfällt. „mag“ zeigt jetzt die Summe der Magiestufen (vorher Summe minus 3).
+- `tests/golden.json` bleibt unverändert (die 24 Partien laufen ohne Vorbereitung).
 
 ## Änderung 0.15.4 (28.11.)
 

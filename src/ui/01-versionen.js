@@ -1,9 +1,10 @@
 /* ---------- Versionen: Versionsnummer und Versionsbeschreibung (Seite „Neu in Version …“) ---------- */
 // Aktuelle Versionsnummer: einzige Stelle, an der sie gesetzt wird (Menü-Link und Über-Seite lesen sie von hier; bei jedem Schritt hochzählen)
-const MAGUS_VERSION = '0.15.4';
+const MAGUS_VERSION = '0.15.5';
 // Versionsbeschreibung: ein Eintrag je Version, die neueste zuerst. Bei jedem Schritt oben einen Eintrag [Nummer, Text] ergänzen;
 // der erste Eintrag gehört zu MAGUS_VERSION und erscheint unter „Neu in Version …“.
 const VERSIONEN = [
+  ['0.15.5', '<b>Zwei Startfarben:</b> In der Vorbereitung wählt jeder Spieler verdeckt zwei Karten verschiedener Farben statt einer. Beide Farben beginnen kostenlos auf Magiestufe 1. Damit sind von Anfang an mehr Handkarten spielbar. In den Einstellungen lässt sich unter „Startfarben“ auf eine Farbe zurückstellen (gilt für neue Spiele). Außerdem gibt es ein kurzes Regelheft mit dem geltenden Stand (<code>docs/regelheft.md</code>).'],
   ['0.15.4', '<b>Monsterbewertung entfernt:</b> Nach einem Monsterkampf fragt der Ergebnis-Bildschirm nicht mehr, wie schwer das Monster war (bzw. wie der Monsterführer den Kampf erlebt hat). Der Abschnitt „Monsterbewertung (Test)“ in den Einstellungen entfällt mit Schalter, Export und Löschen. Am Spiel selbst ändert sich nichts.'],
   ['0.15.3.2', '<b>Heilung nach der Verteidigung: HP-Leiste in zwei Schritten:</b> Wer Schaden nimmt und im selben Zug mit Blau + Grün heilt, sah die HP-Leiste sofort mit dem Endwert. Jetzt zeigt sie erst den Stand vor dem Schaden, dann den Stand nach dem Schaden und erst, wenn die Heilungsanimation ankommt, den geheilten Wert. Nur Darstellung.'],
   ['0.15.3.1', '<b>Fluchkarten abgedunkelt:</b> Fluchkarten lassen sich nie ausspielen; sie erscheinen jetzt wie Karten einer Farbe mit Magie 0 abgedunkelt, der Tooltip nennt den Grund (sie werden beim Nachziehen abgeworfen). Nur Darstellung.'],

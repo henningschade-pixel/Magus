@@ -187,6 +187,7 @@ async function mpRestore(sv) {   // laufende Partie wieder aufnehmen: nach Neula
     mpWait(title, '<p class="bad">Der Raum konnte nicht wieder geöffnet werden.</p><p class="note">Besteht eine Internetverbindung? Ist die Partie auf diesem Gerät noch in einem anderen Tab offen, dort weiterspielen.</p>', '<button class="btn primary" style="margin-top:14px" data-act="mpresume">Erneut versuchen</button>');
     return;
   }
+  if (sv.rules && sv.rules.prepColors === undefined) sv.rules.prepColors = 1;   // gespeicherte Partie von vor 0.15.5: jeder hat nur eine Startfarbe gewählt
   MP.seat = sv.seat; mpStart(sv.seed, sv.first, sv.rules, true);
   sv.log.forEach(a => { const prev = G.logN, r = M.apply(G, a); if (r.ok) { MP.log.push(a); checkCombatEnd(prev); } });
   mpQuiet();
