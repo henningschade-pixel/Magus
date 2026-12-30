@@ -1,9 +1,10 @@
 /* ---------- Versionen: Versionsnummer und Versionsbeschreibung (Seite „Neu in Version …“) ---------- */
 // Aktuelle Versionsnummer: einzige Stelle, an der sie gesetzt wird (Menü-Link und Über-Seite lesen sie von hier; bei jedem Schritt hochzählen)
-const MAGUS_VERSION = '0.15.5';
+const MAGUS_VERSION = '0.15.6';
 // Versionsbeschreibung: ein Eintrag je Version, die neueste zuerst. Bei jedem Schritt oben einen Eintrag [Nummer, Text] ergänzen;
 // der erste Eintrag gehört zu MAGUS_VERSION und erscheint unter „Neu in Version …“.
 const VERSIONEN = [
+  ['0.15.6', '<b>Computergegner kauft früher Magie:</b> Der Computergegner schaltet mit seinem ersten Gold eine zweite Farbe frei und baut danach zuerst das Ausspiellimit aus. Bisher gab er das Startgold für andere Verbesserungen aus und konnte viele Handkarten lange nicht spielen. An den Regeln ändert sich nichts.'],
   ['0.15.5', '<b>Regelheft:</b> Die geltenden Regeln stehen jetzt kurz und ohne Änderungsgeschichte in <code>docs/regelheft.md</code>. Am Spiel selbst ändert sich nichts.'],
   ['0.15.4', '<b>Monsterbewertung entfernt:</b> Nach einem Monsterkampf fragt der Ergebnis-Bildschirm nicht mehr, wie schwer das Monster war (bzw. wie der Monsterführer den Kampf erlebt hat). Der Abschnitt „Monsterbewertung (Test)“ in den Einstellungen entfällt mit Schalter, Export und Löschen. Am Spiel selbst ändert sich nichts.'],
   ['0.15.3.2', '<b>Heilung nach der Verteidigung: HP-Leiste in zwei Schritten:</b> Wer Schaden nimmt und im selben Zug mit Blau + Grün heilt, sah die HP-Leiste sofort mit dem Endwert. Jetzt zeigt sie erst den Stand vor dem Schaden, dann den Stand nach dem Schaden und erst, wenn die Heilungsanimation ankommt, den geheilten Wert. Nur Darstellung.'],

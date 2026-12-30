@@ -340,6 +340,13 @@ Keine Regeländerung, nur die Bedienung des Tempels: Das Opfern läuft wie die U
 
 - **Heilung wieder nach Angriff und Verteidigung:** Die Heilung eines Kombos in der Verteidigung (Erde + Wasser) wirkt erst nach dem Schaden und dem Spiegelrückwurf und gleicht ihn nachträglich aus, höchstens bis zu den maximalen HP; ein sonst tödlicher Restschaden lässt sich so noch ausgleichen (HP − Restschaden + Heilung, nie unter 0, nie über dem Maximum). Zerrüttung, Lähmung, Läuterung und Spiegel wirken wie seit 0.4 **vor** der Verteidigung. Im Angriff ändert sich nichts. Umsetzung: `execDefense` und `defenseComboPre` in `src/engine/65-kampfablauf.js`; Vorschau (`previewDefense`) und Animation folgen derselben Reihenfolge (Heilungseffekt mit `late`).
 
+## Änderung 0.15.6 (30.12.)
+
+- **Computergegner kauft früher Magie (keine Regeländerung):** In Partien mit Vorbereitung kauft die KI mit ihrem ersten Gold eine zweite Farbe (die mit den meisten Karten im Deck, Stellschraube `mOpen: 1`) und spart danach auf Ausspiellimit 2 (`stratP: 1` statt der Eröffnung „Fokus“). Bisher gab sie das Startgold für andere Verbesserungen aus.
+- **Messung (KI gegen KI ohne Vorausschau, 7.200 Partien im direkten Vergleich, je 1.200 für das Tempo):** Die neue Fassung gewinnt 58,7 % gegen die alte (±1,2). Abschnitt 1 dauert im Mittel 13,4 statt 21,9 Weltzüge (Median 6 statt 26); über 25 Züge brauchen 23 % statt 54 % der Partien. Die langsamsten 10 % werden nicht kürzer (ab 37 statt 34 Zügen). Angriffszüge ohne spielbare Handkarte in Abschnitt 1: 27 % statt 42 %. Die Gesamtlänge bleibt bei rund 39 Weltzügen.
+- **Gegenprobe mit Vorausschau (`MAGUS_SIM=30`, je 90 Partien):** Abschnitt 1 dauert im Mittel 12,2 (±2,6) statt 19,2 (±2,5) Weltzüge, im Median 6 statt 25.
+- **Nicht übernommen:** Auch die dritte Farbe sofort zu kaufen (`mOpen: 2`) war schwächer (51,8 % statt 57,4 % gegen die alte Fassung) und verlängerte die Partie.
+
 ## Änderung 0.15.5 (30.12.)
 
 - **Regelheft (keine Regeländerung):** `docs/regelheft.md` enthält nur die geltenden Regeln. `docs/regelwerk.md` ist ab jetzt die Änderungsgeschichte mit Begründungen und Messungen. Ein Test vergleicht Startwerte, Gold je Abschnitt und Monsterwerte im Regelheft mit dem Regelkern.

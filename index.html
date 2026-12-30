@@ -1963,6 +1963,9 @@ const DEFAULTS = {
   sacG: 0, mgGoal: 2, sacRes: 0,
   // sacGP/mgGoalP (seit 0.15): dasselbe für Partien mit Vorbereitung (Start ohne Magie); mgGoalP zählt die Summe aller Magiestufen (ohne Abzug von 3)
   sacGP: 1, mgGoalP: 7,
+  // Seit 0.15.6, nur mit Vorbereitung und bis zum ersten Showdown: Zahl der Farben, die die KI zusätzlich zur
+  // Startfarbe vor allen anderen Käufen auf Stufe 1 bringt (0 = keine). Ohne zweite Farbe sind viele Handkarten gesperrt.
+  mOpen: 1,
   // sacSur (seit 0.7.7.5): Überschussgold. Kann die KI nichts mehr für Gold verbessern und hat mindestens sacSur Gold (und reicht es für die nächste Magiestufe), kauft sie Magie (auch bei sacG 0 und über mgGoal hinaus); 0 = aus.
   sacSur: 1,   // abgestimmt (0.7.7.6): Scan 1 bis 20 gegen den Pool, 1 ist am besten (65 % statt 52 % bei 6)
   // rAtk: Angriffslust auf ein Monster, solange der Marker rot ist (statt nachzuziehen und dem Gegner Gold zu
@@ -2014,7 +2017,8 @@ const DEFAULTS = {
   // Farbe, Handplätze erst nach dem ersten Sieg), 3 zwei Richtungen (zwei Farben auf 2, Handplätze erst nach dem
   // 1. Showdown), 4 wählt je nach Starthand; fHand/fWeak: Farbwahl nach Handkarten bzw. geschwächtem Monster;
   // sLock 0 hebt die Sperre der Handplätze auf
-  strat: 2, fHand: 3, fWeak: 4, sLock: 1,
+  // stratP: dasselbe für Partien mit Vorbereitung (seit 0.15.6)
+  strat: 2, stratP: 1, fHand: 3, fWeak: 4, sLock: 1,
   // Siegpunkte: Niederlage gegen ein Monster kostet 1 Siegpunkt. sRisk: Abschlag, wenn Mana und HP
   // voraussichtlich nicht für das ganze Monster reichen (nur mit Siegpunkten auf dem Konto); sZero: Bonus ohne
   // Siegpunkte (nichts zu verlieren); fleeSafe: als Monsterführer fliehen, wenn der Angreifer das Monster in
@@ -2082,7 +2086,7 @@ function focusScore(state, pid, e) {
 function stratPlan(state, pid) {
   const all = state.aiPlan = state.aiPlan || {};
   let pl = all[pid]; if (pl) return pl;
-  const Q = P(pid); let st = Q.strat;
+  const Q = P(pid); let st = state.rules.prep ? Q.stratP : Q.strat;
   if (st === 4) { const hand = state.players[pid].deck.hand.filter(Boolean), mx = Math.max(...M.ELEMENTS.map(e => hand.filter(c => c.id[0] === e).length)); st = mx >= 2 ? 2 : 3; }
   pl = all[pid] = { st, els: [] };
   return pl;
@@ -2114,9 +2118,9 @@ function ecoStep(state, pid) {
   const p = state.players[pid], s = p.stats, A = a => Object.assign({ pid }, a), Q = P(pid);
   const spendStep = () => { if (s.gold > 0) { const w = pickSpend(p, state, pid); if (w) return spendAct(A, w); } return null; };
   // Seit 0.14 kostet auch die Magie Gold (Stufe 1, 2, 3 … kosten 1, 2, 3 … Gold, wie vorher in Tempel-Upgrade-Punkten). Die Reihenfolge bleibt die der früheren Versionen: erst Verbesserungen, dann Magie mit dem Gold, das dafür übrig ist.
+  const allIds = [...p.deck.draw, ...p.deck.discard, ...p.deck.hand.filter(Boolean)].map(c => c.id);
+  const countEl = e => allIds.filter(id => id[0] === e).length;
   const buyMagic = res => {   // beste bezahlbare Magiestufe (res Gold bleiben übrig); null, wenn keine bezahlbar ist
-    const allIds = [...p.deck.draw, ...p.deck.discard, ...p.deck.hand.filter(Boolean)].map(c => c.id);
-    const countEl = e => allIds.filter(id => id[0] === e).length;
     const opp = state.players[1 - pid].stats, oppTop = M.ELEMENTS.slice().sort((x, y) => opp.mag[y] - opp.mag[x])[0];   // Aufbau des Gegners: seine stärkste Magie, und welche Farbe ihr überlegen ist
     const planEl = planElement(state, pid), cost = M.magicCost(state, 0, s);
     if (s.gold - res < cost) return null;
@@ -2128,6 +2132,11 @@ function ecoStep(state, pid) {
     }
     return best ? best.a : null;
   };
+  // Vorbereitung (seit 0.15.6): zuerst die Farbe mit den meisten Karten freischalten, deren Magie noch auf 0 steht
+  if (state.rules.prep && state.showdown === 0 && M.ELEMENTS.filter(e => s.mag[e] > 0).length < 1 + Q.mOpen && s.gold >= M.magicCost(state, 0, s)) {
+    const closed = M.ELEMENTS.filter(e => s.mag[e] === 0).sort((a, b) => countEl(b) - countEl(a));
+    if (closed.length) return A({ type: 'magic', elem: closed[0] });
+  }
   const pl = stratPlan(state, pid);
   if ((pl.st === 2 || pl.st === 3) && state.showdown === 0) {   // Eröffnung: nur die gewählte(n) Farbe(n) auf Stufe 2
     const a = spendStep(); if (a) return a;
@@ -2887,10 +2896,11 @@ let hpHold = null, curseHold = {}, stageSeen = 1, endSnd = null, G = null, hold 
 
 /* ---------- Versionen: Versionsnummer und Versionsbeschreibung (Seite „Neu in Version …“) ---------- */
 // Aktuelle Versionsnummer: einzige Stelle, an der sie gesetzt wird (Menü-Link und Über-Seite lesen sie von hier; bei jedem Schritt hochzählen)
-const MAGUS_VERSION = '0.15.5';
+const MAGUS_VERSION = '0.15.6';
 // Versionsbeschreibung: ein Eintrag je Version, die neueste zuerst. Bei jedem Schritt oben einen Eintrag [Nummer, Text] ergänzen;
 // der erste Eintrag gehört zu MAGUS_VERSION und erscheint unter „Neu in Version …“.
 const VERSIONEN = [
+  ['0.15.6', '<b>Computergegner kauft früher Magie:</b> Der Computergegner schaltet mit seinem ersten Gold eine zweite Farbe frei und baut danach zuerst das Ausspiellimit aus. Bisher gab er das Startgold für andere Verbesserungen aus und konnte viele Handkarten lange nicht spielen. An den Regeln ändert sich nichts.'],
   ['0.15.5', '<b>Regelheft:</b> Die geltenden Regeln stehen jetzt kurz und ohne Änderungsgeschichte in <code>docs/regelheft.md</code>. Am Spiel selbst ändert sich nichts.'],
   ['0.15.4', '<b>Monsterbewertung entfernt:</b> Nach einem Monsterkampf fragt der Ergebnis-Bildschirm nicht mehr, wie schwer das Monster war (bzw. wie der Monsterführer den Kampf erlebt hat). Der Abschnitt „Monsterbewertung (Test)“ in den Einstellungen entfällt mit Schalter, Export und Löschen. Am Spiel selbst ändert sich nichts.'],
   ['0.15.3.2', '<b>Heilung nach der Verteidigung: HP-Leiste in zwei Schritten:</b> Wer Schaden nimmt und im selben Zug mit Blau + Grün heilt, sah die HP-Leiste sofort mit dem Endwert. Jetzt zeigt sie erst den Stand vor dem Schaden, dann den Stand nach dem Schaden und erst, wenn die Heilungsanimation ankommt, den geheilten Wert. Nur Darstellung.'],

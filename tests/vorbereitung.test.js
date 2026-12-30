@@ -52,6 +52,14 @@ test('Regelheft: Startwerte, Gold je Abschnitt und Monsterwerte entsprechen den 
     assert.ok(doc.includes(row), 'Monsterzeile fehlt: ' + row);
   });
 });
+test('KI schaltet mit dem ersten Gold eine zweite Farbe frei', () => {
+  for (let i = 0; i < 6; i++) {
+    const s = M.newGame({ seed: 940 + i, ai: [true, true], first: i & 1, rules: { prep: 1 } });
+    while (s.phase === 'prep') assert.ok(AI.runTurn(s, M.actor(s)).ok);
+    const pid = M.actor(s), mag = s.players[pid].stats.mag, a = AI.ecoStep(s, pid);
+    assert.equal(a.type, 'magic', 'Partie ' + i); assert.equal(mag[a.elem], 0, 'neue Farbe statt höherer Stufe');
+  }
+});
 test('KI-Partien mit Vorbereitung enden', () => {
   for (let i = 0; i < 6; i++) {
     const s = M.newGame({ seed: 900 + i, ai: [true, true], first: i & 1, rules: { prep: 1 } });

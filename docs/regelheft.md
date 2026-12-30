@@ -1,6 +1,6 @@
 # Magus – Regelheft
 
-Stand: Version 0.15.5. Dieses Heft enthält nur die geltenden Regeln. Wie es dazu kam, steht in `regelwerk.md`.
+Stand: Version 0.15.6. Dieses Heft enthält nur die geltenden Regeln. Wie es dazu kam, steht in `regelwerk.md`.
 
 ## Worum es geht
 

@@ -21,7 +21,7 @@ function focusScore(state, pid, e) {
 function stratPlan(state, pid) {
   const all = state.aiPlan = state.aiPlan || {};
   let pl = all[pid]; if (pl) return pl;
-  const Q = P(pid); let st = Q.strat;
+  const Q = P(pid); let st = state.rules.prep ? Q.stratP : Q.strat;
   if (st === 4) { const hand = state.players[pid].deck.hand.filter(Boolean), mx = Math.max(...M.ELEMENTS.map(e => hand.filter(c => c.id[0] === e).length)); st = mx >= 2 ? 2 : 3; }
   pl = all[pid] = { st, els: [] };
   return pl;
@@ -53,9 +53,9 @@ function ecoStep(state, pid) {
   const p = state.players[pid], s = p.stats, A = a => Object.assign({ pid }, a), Q = P(pid);
   const spendStep = () => { if (s.gold > 0) { const w = pickSpend(p, state, pid); if (w) return spendAct(A, w); } return null; };
   // Seit 0.14 kostet auch die Magie Gold (Stufe 1, 2, 3 … kosten 1, 2, 3 … Gold, wie vorher in Tempel-Upgrade-Punkten). Die Reihenfolge bleibt die der früheren Versionen: erst Verbesserungen, dann Magie mit dem Gold, das dafür übrig ist.
+  const allIds = [...p.deck.draw, ...p.deck.discard, ...p.deck.hand.filter(Boolean)].map(c => c.id);
+  const countEl = e => allIds.filter(id => id[0] === e).length;
   const buyMagic = res => {   // beste bezahlbare Magiestufe (res Gold bleiben übrig); null, wenn keine bezahlbar ist
-    const allIds = [...p.deck.draw, ...p.deck.discard, ...p.deck.hand.filter(Boolean)].map(c => c.id);
-    const countEl = e => allIds.filter(id => id[0] === e).length;
     const opp = state.players[1 - pid].stats, oppTop = M.ELEMENTS.slice().sort((x, y) => opp.mag[y] - opp.mag[x])[0];   // Aufbau des Gegners: seine stärkste Magie, und welche Farbe ihr überlegen ist
     const planEl = planElement(state, pid), cost = M.magicCost(state, 0, s);
     if (s.gold - res < cost) return null;
@@ -67,6 +67,11 @@ function ecoStep(state, pid) {
     }
     return best ? best.a : null;
   };
+  // Vorbereitung (seit 0.15.6): zuerst die Farbe mit den meisten Karten freischalten, deren Magie noch auf 0 steht
+  if (state.rules.prep && state.showdown === 0 && M.ELEMENTS.filter(e => s.mag[e] > 0).length < 1 + Q.mOpen && s.gold >= M.magicCost(state, 0, s)) {
+    const closed = M.ELEMENTS.filter(e => s.mag[e] === 0).sort((a, b) => countEl(b) - countEl(a));
+    if (closed.length) return A({ type: 'magic', elem: closed[0] });
+  }
   const pl = stratPlan(state, pid);
   if ((pl.st === 2 || pl.st === 3) && state.showdown === 0) {   // Eröffnung: nur die gewählte(n) Farbe(n) auf Stufe 2
     const a = spendStep(); if (a) return a;

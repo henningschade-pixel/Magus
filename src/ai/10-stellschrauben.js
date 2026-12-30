@@ -18,6 +18,9 @@ const DEFAULTS = {
   sacG: 0, mgGoal: 2, sacRes: 0,
   // sacGP/mgGoalP (seit 0.15): dasselbe für Partien mit Vorbereitung (Start ohne Magie); mgGoalP zählt die Summe aller Magiestufen (ohne Abzug von 3)
   sacGP: 1, mgGoalP: 7,
+  // Seit 0.15.6, nur mit Vorbereitung und bis zum ersten Showdown: Zahl der Farben, die die KI zusätzlich zur
+  // Startfarbe vor allen anderen Käufen auf Stufe 1 bringt (0 = keine). Ohne zweite Farbe sind viele Handkarten gesperrt.
+  mOpen: 1,
   // sacSur (seit 0.7.7.5): Überschussgold. Kann die KI nichts mehr für Gold verbessern und hat mindestens sacSur Gold (und reicht es für die nächste Magiestufe), kauft sie Magie (auch bei sacG 0 und über mgGoal hinaus); 0 = aus.
   sacSur: 1,   // abgestimmt (0.7.7.6): Scan 1 bis 20 gegen den Pool, 1 ist am besten (65 % statt 52 % bei 6)
   // rAtk: Angriffslust auf ein Monster, solange der Marker rot ist (statt nachzuziehen und dem Gegner Gold zu
@@ -69,7 +72,8 @@ const DEFAULTS = {
   // Farbe, Handplätze erst nach dem ersten Sieg), 3 zwei Richtungen (zwei Farben auf 2, Handplätze erst nach dem
   // 1. Showdown), 4 wählt je nach Starthand; fHand/fWeak: Farbwahl nach Handkarten bzw. geschwächtem Monster;
   // sLock 0 hebt die Sperre der Handplätze auf
-  strat: 2, fHand: 3, fWeak: 4, sLock: 1,
+  // stratP: dasselbe für Partien mit Vorbereitung (seit 0.15.6)
+  strat: 2, stratP: 1, fHand: 3, fWeak: 4, sLock: 1,
   // Siegpunkte: Niederlage gegen ein Monster kostet 1 Siegpunkt. sRisk: Abschlag, wenn Mana und HP
   // voraussichtlich nicht für das ganze Monster reichen (nur mit Siegpunkten auf dem Konto); sZero: Bonus ohne
   // Siegpunkte (nichts zu verlieren); fleeSafe: als Monsterführer fliehen, wenn der Angreifer das Monster in
