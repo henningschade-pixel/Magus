@@ -17,6 +17,6 @@ o.sh.forEach((s,i)=>console.log(` #${i+1}: n=${s.n} Angreifer gewinnt ${pct(s.at
 console.log('\nMonster (Angriffe, Sieg Spieler / Niederlage / ohne Sieger):');
 Object.keys(o.mon).sort().forEach(k=>{const m=o.mon[k];console.log(' '+k.padEnd(22),String(m.att).padStart(5),'Sieg',pct(m.win,m.att).padStart(6),'Niederl.',pct(m.lose,m.att).padStart(6),'ohne',pct(m.none,m.att).padStart(6))});
 console.log('\nEndwerte pro Platz (Beginner | Zweiter):');
-['maxHpSum','mana','lim','slots','mag','gold','temple'].forEach(k=>console.log(' '+k.padEnd(9),(o.end[k][0]/o.over).toFixed(2),'|',(o.end[k][1]/o.over).toFixed(2)));
+['maxHpSum','mana','lim','slots','mag','gold'].forEach(k=>console.log(' '+k.padEnd(9),(o.end[k][0]/o.over).toFixed(2),'|',(o.end[k][1]/o.over).toFixed(2)));
 console.log('Monsterkills Beginner|Zweiter',o.monsterKills.join(' | '));
 require('fs').writeFileSync(process.argv[4]||'/dev/null',JSON.stringify(o));

@@ -42,6 +42,16 @@ test('Magiepreise: der Gratispunkt zählt nicht mit, der erste gekaufte Punkt ko
   for (const el of [e, e, M.ELEMENTS.find(x => x !== e)]) { const g = st.gold; assert.ok(M.apply(s, { pid: s.turn, type: 'magic', elem: el }).ok); costs.push(g - st.gold); }
   assert.deepEqual(costs, [1, 2, 3]);
 });
+test('Regelheft: Startwerte, Gold je Abschnitt und Monsterwerte entsprechen den Regeln', () => {
+  const doc = require('fs').readFileSync(path.join(__dirname, '..', 'docs', 'regelheft.md'), 'utf8'), R = M.DEFAULT_RULES, p = mk(1).players[0];
+  assert.ok(doc.includes(R.stageGold.slice(1).join(' / ') + ' Gold'));
+  assert.ok(doc.includes(R.startSp + ' Siegpunkte, ' + p.stats.maxHp + ' HP, ' + p.stats.maxMana + ' Mana, Ausspiellimit ' + p.stats.limit + ', ' + p.slots + ' Handplätze'));
+  [1, 2, 3].forEach(st => {
+    const b = M.spawnOne('F', st, M.makeRng(1), { d: 1, pl: -1, mi: -1 }).base;
+    const row = '| ' + ['I', 'II', 'III'][st - 1] + ' | ' + [b.maxHp, b.maxMana, b.limit, b.hand, [b.mag.F, b.mag.W, b.mag.E].join(' / ')].join(' | ') + ' |';
+    assert.ok(doc.includes(row), 'Monsterzeile fehlt: ' + row);
+  });
+});
 test('KI-Partien mit Vorbereitung enden', () => {
   for (let i = 0; i < 6; i++) {
     const s = M.newGame({ seed: 900 + i, ai: [true, true], first: i & 1, rules: { prep: 1 } });

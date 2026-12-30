@@ -9,7 +9,7 @@ Duellspiel aus Magie, Monstern und Showdowns für zwei Personen (gegen den Compu
 - `index.html` – die spielbare Datei. **Wird gebaut, nicht von Hand bearbeitet.**
 - `src/` – die Quellen: `engine/` (Regelkern), `ai/` (Computergegner), `ui/` (Oberfläche und Animationen), `style.css`, `head.html`, `body.html`, `assets-*.js`. Die Reihenfolge steht in `src/manifest.json`. Versionsnummer und Versionsbeschreibung stehen in `src/ui/01-versionen.js`.
 - `assets/` – Bilder, Sounds, Cursor.
-- `docs/` – Regelwerk (`regelwerk.md`), QR-Code.
+- `docs/` – Regelheft mit den geltenden Regeln (`regelheft.md`), Änderungsgeschichte (`regelwerk.md`), QR-Code.
 - `tools/` – Build, Einzeldatei-Version, Balance-Simulation und KI-Abstimmung (`tools/README.md`).
 - `tests/` – automatische Tests.
 - `werkstatt/` – Werkstätten zum Einstellen von Effekten.

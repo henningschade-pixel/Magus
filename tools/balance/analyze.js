@@ -4,7 +4,7 @@ function runBatch(N,rules,opts){
  opts=opts||{};
  const out={N,stuck:0,over:0,first:0,second:0,draw:0,spDiffFirst:0,steps:[],
   sh:[0,1,2].map(()=>({n:0,attWin:0,defWin:0,draw:0,firstWin:0,secondWin:0,turns:0,exh:0,forced:0,attIsLeaderBehind:0})),
-  mon:{}, end:{hp:[0,0],mana:[0,0],lim:[0,0],slots:[0,0],mag:[0,0],gold:[0,0],temple:[0,0],maxHpSum:[0,0]},
+  mon:{}, end:{hp:[0,0],mana:[0,0],lim:[0,0],slots:[0,0],mag:[0,0],gold:[0,0],maxHpSum:[0,0]},
   stageLead:[], winIfWonSh1:{w:0,n:0}, comeback:{n:0,w:0}, scoreDist:{}, monsterWinsByFirst:[0,0], monGold:[0,0],
   monsterKills:[0,0], monsterLoss:[0,0]};
  for(let g=0;g<N;g++){
@@ -51,7 +51,7 @@ function runBatch(N,rules,opts){
   // Endstatus
   s.players.forEach((p,i)=>{const sl=i===first?0:1;const st=p.stats;
    out.end.maxHpSum[sl]+=st.maxHp;out.end.mana[sl]+=st.maxMana;out.end.lim[sl]+=st.limit;out.end.slots[sl]+=p.slots;
-   out.end.mag[sl]+=st.mag.F+st.mag.E+st.mag.W-3;out.end.gold[sl]+=st.gold;out.end.temple[sl]+=p.temple.level;});
+   out.end.mag[sl]+=st.mag.F+st.mag.E+st.mag.W;out.end.gold[sl]+=st.gold;});
  }
  return out;
 }
